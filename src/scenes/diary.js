@@ -23,12 +23,12 @@ function diary_create(s) {
         }
     }
     
-    PP.shapes.text_styled_add(s, 727.5, 600, "Premi A per chiudere", 16, "Arial", "normal", "0x7f8fa6", null, 0.5, 0.5);
+    PP.shapes.text_styled_add(s, 727.5, 600, "Premi D per chiudere", 16, "Arial", "normal", "0x7f8fa6", null, 0.5, 0.5);
 }
 
 function diary_update(s) {
-    // se premiamo A, chiudiamo l'overlay e il gioco riprende
-    if (PP.interactive.kb.is_key_just_down(s, PP.key_codes.A)) {
+    // se premiamo D, chiudiamo l'overlay e il gioco riprende
+    if (PP.interactive.kb.is_key_just_down(s, PP.key_codes.D)) {
         PP.scenes.stop_overlay();
     }
 }

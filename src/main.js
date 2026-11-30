@@ -4,7 +4,7 @@ const config = {
     canvas_height: 720,
     canvas_id: "game_div",
     background_color: 0x1e272e, 
-    debug_mode: true,           
+    debug_mode: false,           
     gravity_value: 900,         
     pixel_art: false
 };
