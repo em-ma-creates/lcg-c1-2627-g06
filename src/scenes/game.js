@@ -1,9 +1,10 @@
 // asset
-let ss_player, ss_player_jump, ss_player_jump_still, ss_player_climb, ss_player_glide, ss_player_land, img_idle_1, img_idle_2, img_diary_icon, img_grotta;
+let ss_player, ss_player_jump, ss_player_jump_still, ss_player_climb, ss_player_glide, ss_player_land, ss_player_idle, img_diary_icon, img_grotta;
 let img_bg_3, img_bg_4, img_bg_3_evil, img_bg_4_evil, img_bg_5_evil;
 let img_npc_normale, img_npc_visione;
 let img_terreno_2, img_terreno_3, img_terreno_4, img_terreno_5, img_terreno_iniziale, img_terreno_lungo, img_terreno_medio, img_terreno_pilastro, img_cumulo_neve_porta;
 let img_piattaforma_media, img_piattaforma_piccola, img_piano_cancello;
+let img_piattaforma_terra, img_erba_alta, img_erba_bassa, img_spuntoni_asset, img_colonna;
 let img_solaio_primo_piano, img_tetto_casa, img_parete_piano, img_parete_casa_alta, img_parete_mezza, img_cancello;
 let img_scala_dx, img_scala_sx, img_neve, img_lampione_off, img_lampione_on, img_nuvola, img_oggetto, img_spuntoni, img_spuntoni_piccoli;
 
@@ -13,7 +14,7 @@ let layer_decorazioni, layer_mondo, layer_oggetti, layer_npc, layer_player;
 let layer_terreno, layer_neve, layer_hud;
 
 // oggetti di gioco e liste di riferimento
-let player, player_jump, player_jump_still, player_climb, player_glide, player_land, player_idle_1, player_idle_2, cancello, collider_cancello, sfondo_cielo_evil;
+let player, player_jump, player_jump_still, player_climb, player_glide, player_land, player_idle, cancello, collider_cancello, sfondo_cielo_evil;
 let diary_icon, diary_key_text, interact_prompt_text;
 let lista_bg_normale = [], lista_bg_evil = [];
 let lista_npc = [], lista_piattaforme = [], lista_scale = [], lista_neve = [];
@@ -51,15 +52,21 @@ function preload(s) {
     img_npc_visione = PP.assets.image.load_color(s, "0xe84393", 80, 160);
 
     // sprite goody e HUD
-    ss_player = PP.assets.sprite.load_spritesheet(s, "assets/spritesheet2.png", 180, 180);
-    ss_player_jump = PP.assets.sprite.load_spritesheet(s, "assets/spritesalto.png", 180, 180);
-    ss_player_jump_still = PP.assets.sprite.load_spritesheet(s, "assets/saltofermo.png", 180, 180);
-    ss_player_climb = PP.assets.sprite.load_spritesheet(s, "assets/spritescala.png", 180, 180);
-    ss_player_glide = PP.assets.sprite.load_spritesheet(s, "assets/planata.png", 180, 180);
-    ss_player_land = PP.assets.sprite.load_spritesheet(s, "assets/atterraggio.png", 180, 180);
-    img_idle_1 = PP.assets.image.load(s, "assets/idle1.png");
-    img_idle_2 = PP.assets.image.load(s, "assets/idle2.png");
+    ss_player = PP.assets.sprite.load_spritesheet(s, "assets/spritecorsa.png", 180, 180);
+    ss_player_jump = PP.assets.sprite.load_spritesheet(s, "assets/spritesalto3.png", 180, 180);
+    ss_player_jump_still = PP.assets.sprite.load_spritesheet(s, "assets/saltofermo3.png", 180, 180);
+    ss_player_climb = PP.assets.sprite.load_spritesheet(s, "assets/spritescale3.png", 180, 180);
+    ss_player_glide = PP.assets.sprite.load_spritesheet(s, "assets/planata3.png", 180, 180);
+    ss_player_land = PP.assets.sprite.load_spritesheet(s, "assets/atterraggio3.png", 180, 180);
+    ss_player_idle = PP.assets.sprite.load_spritesheet(s, "assets/idle.png", 180, 180);
     img_diary_icon = PP.assets.image.load_color(s, "0xf5f6fa", 40, 50);
+
+    // asset piattaforme volanti + erba + spuntoni + colonna
+    img_piattaforma_terra = PP.assets.image.load(s, "assets/piattaforma terra.png");
+    img_erba_alta         = PP.assets.image.load(s, "assets/erba-alta.png");
+    img_erba_bassa        = PP.assets.image.load(s, "assets/erba passa.png");
+    img_spuntoni_asset    = PP.assets.image.load(s, "assets/spuntoni.png");
+    img_colonna           = PP.assets.image.load(s, "assets/colonna.png");
 
     // hitbox terreni (larghezze multipli di 300px) e strutture
     img_terreno_iniziale = PP.assets.image.load_color(s, "0x6c5ce7", 2100, 160); 
@@ -69,7 +76,7 @@ function preload(s) {
     img_terreno_pilastro = PP.assets.image.load_color(s, "0x6c5ce7", 360, 540);
     img_piattaforma_media = PP.assets.image.load_color(s, "0x6c5ce7", 340, 36);
     img_piattaforma_piccola = PP.assets.image.load_color(s, "0x6c5ce7", 220, 32);
-    img_piano_cancello = PP.assets.image.load_color(s, "0x6c5ce7", 1000, 36);
+    img_piano_cancello = PP.assets.image.load_color(s, "0x6c5ce7", 1066, 36);
 
     img_solaio_primo_piano = PP.assets.image.load_color(s, "0xa29bfe", 1196, 32);
     img_tetto_casa = PP.assets.image.load_color(s, "0xa29bfe", 1380, 32);
@@ -79,11 +86,11 @@ function preload(s) {
     img_cancello = PP.assets.image.load_color(s, "0xee5253", 32, 260);
 
     // elementi interattivi
-    img_scala_dx = PP.assets.image.load_color(s, "0xcd84f1", 60, 800);
-    img_scala_sx = PP.assets.image.load_color(s, "0xcd84f1", 60, 800);
+    img_scala_dx = PP.assets.image.load(s, "assets/scale.png");
+    img_scala_sx = PP.assets.image.load(s, "assets/scale.png");
     img_neve = PP.assets.image.load(s, "assets/neve.png");
-    img_lampione_off = PP.assets.image.load(s, "assets/lanternaoff.png");
-    img_lampione_on = PP.assets.image.load(s, "assets/lanternaon.png");
+    img_lampione_off = PP.assets.image.load(s, "assets/lampioneoff.png");
+    img_lampione_on = PP.assets.image.load(s, "assets/lampioneon.png");
     img_nuvola = PP.assets.image.load_color(s, "0xdfe6e9", 240, 36);
     img_oggetto = PP.assets.image.load_color(s, "0xf1c40f", 36, 36);
     img_spuntoni = PP.assets.image.load_color(s, "0xff4757", 750, 40);
@@ -150,7 +157,7 @@ function create(s) {
 
     const textures_terreno = [img_terreno_2, img_terreno_3];
 
-   // casa iniziale
+    // casa iniziale
     crea_terreno_pattern(s, textures_terreno, img_terreno_iniziale, 1050, 7);
 
     // piano terra e primo piano
@@ -167,21 +174,21 @@ function create(s) {
     crea_piattaforma(s, img_parete_mezza, 1828, 509);          // sotto finestra (parte da Y=474 -> varco 228px)
 
     // scale
-    crea_scala(s, img_scala_dx, 1752, 960); // dal terreno (1360) fino al soffitto primo piano (560)
-    crea_scala(s, img_scala_sx, 556, 560);  // dal solaio (960) fino al soffitto sottotetto (160)
+    crea_scala(s, img_scala_dx, 1752, 1093);
+    crea_scala(s, img_scala_sx, 556, 693);
 
     crea_oggetto(s, 1150, 910, "Unguento", 1000);
     crea_npc(s, 1350, 944, img_npc_normale, img_npc_visione, "Unguento");
 
     // piattaforme fuori dalla prima casa
     crea_piattaforma(s, img_cumulo_neve_porta, 2144, 1010);    // top a Y=660, largo 600px appoggiato al muro destro (X=1844)
-    crea_piattaforma(s, img_terreno_pilastro, 2820, 1090);     // top a Y=820
-    crea_spuntoni(s, img_spuntoni_piccoli, 2820, 804);
+    crea_lampione(s, 2280, 660, 2280, 570, layer_decorazioni); // checkpoint sotterrato dal cumulo di neve fuori dalla casa
+    crea_piattaforma_erbosa(s, 2820, 820);                     // piattaforma volante con erba, spuntoni e colonne
     crea_piattaforma(s, img_piattaforma_piccola, 3300, 1040);  // gradino per scendere verso il terreno
 
     crea_terreno_pattern(s, textures_terreno, img_terreno_medio, 3870, 4);
     crea_neve(s, 3740, 1360);
-    crea_lampione(s, 4180, 1240, 4180, 1270);
+    crea_lampione(s, 4180, 1210, 4180, 1270);
 
     // ponte (6 tile da 300px = 1800px)
     crea_piattaforma(s, img_piattaforma_piccola, 4930, 1356);
@@ -192,12 +199,12 @@ function create(s) {
     crea_decorazione(s, img_grotta, 8725, 1076, layer_decorazioni);
 
     crea_oggetto(s, 6690, 1320, "Insetto", 2000);
-    crea_lampione(s, 6930, 1240, 6930, 1270);
+    crea_lampione(s, 6930, 1210, 6930, 1270);
     crea_spuntoni(s, img_spuntoni, 7590, 1520);
 
     crea_piattaforma(s, img_piattaforma_media, 7410, 1250);
     crea_piattaforma(s, img_piattaforma_piccola, 7840, 1080);
-    crea_piattaforma(s, img_piano_cancello, 8690, 1058);
+    crea_piattaforma(s, img_piano_cancello, 8723, 1058);
     crea_piattaforma(s, img_parete_piano, 9240, 1213);
     crea_piattaforma(s, img_parete_piano, 9240, 1523);
 
@@ -206,7 +213,7 @@ function create(s) {
     PP.physics.add(s, cancello, PP.physics.type.STATIC);
     cancello.aperto = false;
 
-    crea_lampione(s, 8770, 920, 8770, 950);
+    crea_lampione(s, 8770, 890, 8770, 950);
 
     crea_piattaforma(s, img_piattaforma_piccola, 7840, 1400);
     crea_piattaforma(s, img_piattaforma_piccola, 8220, 1360);
@@ -218,7 +225,7 @@ function create(s) {
     crea_nuvola(s, 9540, 888);
     crea_nuvola(s, 9940, 718);
     crea_piattaforma(s, img_piattaforma_media, 10420, 548);
-    crea_oggetto(s, 10420, 495, "Oggetto Finale", 3000);
+    crea_oggetto(s, 10420, 495, "Mela", 3000);
 
     // giocatore e telecamera (bounce_y = 0 per evitare il rimbalzo quando atterra per non triggerare animazione)
     player = PP.assets.sprite.add(s, ss_player, spawn_x, spawn_y, 0.5, 0.5);
@@ -265,13 +272,11 @@ function create(s) {
     PP.assets.sprite.animation_add(player_climb, "climb", 0, 7, 10, -1);
     PP.assets.sprite.animation_add(player_climb, "climb_idle", 0, 0, 1, 0);
 
-    // sprite per idle (2 frame alternati a 450ms in loop)
-    player_idle_1 = PP.assets.image.add(s, img_idle_1, spawn_x, spawn_y, 0.5, 0.5);
-    PP.layers.add_to_layer(layer_player, player_idle_1);
-
-    player_idle_2 = PP.assets.image.add(s, img_idle_2, spawn_x, spawn_y, 0.5, 0.5);
-    PP.layers.add_to_layer(layer_player, player_idle_2);
-    player_idle_2.visibility.hidden = true;
+    // sprite per idle (2 frame da 180x180 a 2 fps in loop)
+    player_idle = PP.assets.sprite.add(s, ss_player_idle, spawn_x, spawn_y, 0.5, 0.5);
+    PP.layers.add_to_layer(layer_player, player_idle);
+    PP.assets.sprite.animation_add(player_idle, "idle", 0, 1, 2, -1);
+    PP.assets.sprite.animation_play(player_idle, "idle");
 
     // All'avvio partiamo in idle, quindi nascondiamo lo sprite di camminata
     player.visibility.hidden = true;
@@ -325,7 +330,7 @@ function update(s) {
     const interact = PP.interactive.kb.is_key_just_down(s, PP.key_codes.E);
 
     // scale
-    let vicino_scala = lista_scale.some(sc => Math.abs(px - sc.geometry.x) < 42 && Math.abs(py - sc.geometry.y) < 405);
+    let vicino_scala = lista_scale.some(sc => Math.abs(px - sc.geometry.x) < 42 && Math.abs(py - sc.geometry.y) < 272);
     if (vicino_scala && (up || down)) is_climbing = true;
     else if (!vicino_scala) is_climbing = false;
 
@@ -408,8 +413,7 @@ function update(s) {
         player_glide.visibility.hidden = true;
         player_land.visibility.hidden = true;
         player_climb.visibility.hidden = true;
-        player_idle_1.visibility.hidden = true;
-        player_idle_2.visibility.hidden = true;
+        player_idle.visibility.hidden = true;
         fase_salto_fermo = "";
 
         if (nuova_anim === "climb" || nuova_anim === "climb_idle") {
@@ -429,6 +433,9 @@ function update(s) {
         } else if (nuova_anim === "walk") {
             player.visibility.hidden = false;
             PP.assets.sprite.animation_play(player, "walk");
+        } else if (nuova_anim === "idle") {
+            player_idle.visibility.hidden = false;
+            PP.assets.sprite.animation_play(player_idle, "idle");
         }
         stato_animazione = nuova_anim;
     }
@@ -445,12 +452,6 @@ function update(s) {
             PP.assets.sprite.animation_play(player_jump_still, nuova_fase);
             fase_salto_fermo = nuova_fase;
         }
-    }
-
-    if (stato_animazione === "idle") {
-        let mostra_primo = Math.floor(tempo / 450) % 2 === 0;
-        player_idle_1.visibility.hidden = !mostra_primo;
-        player_idle_2.visibility.hidden = mostra_primo;
     }
 
     // sincronizza posizione e direzione di tutti gli sprite con goody
@@ -474,13 +475,9 @@ function update(s) {
     player_climb.geometry.y = player.geometry.y;
     player_climb.geometry.flip_x = player.geometry.flip_x;
 
-    player_idle_1.geometry.x = player.geometry.x;
-    player_idle_1.geometry.y = player.geometry.y;
-    player_idle_1.geometry.flip_x = player.geometry.flip_x;
-
-    player_idle_2.geometry.x = player.geometry.x;
-    player_idle_2.geometry.y = player.geometry.y;
-    player_idle_2.geometry.flip_x = player.geometry.flip_x;
+    player_idle.geometry.x = player.geometry.x;
+    player_idle.geometry.y = player.geometry.y;
+    player_idle.geometry.flip_x = player.geometry.flip_x;
 
     // contatto con checkpoint (senza hitbox solida)
     for (let lamp of lista_lampioni) {
@@ -583,7 +580,7 @@ function crea_fascia_parallasse(s, img, y_base, scroll_x, layer, lista_destinazi
     let num_tiles = Math.ceil(11400 / larghezza_tile) + 2;
 
     for (let i = -1; i < num_tiles; i++) {
-        let tile = PP.assets.tilesprite.add(s, img, i * larghezza_tile, y_base, 0, 0, 0, 1);
+        let tile = PP.assets.image.add(s, img, i * larghezza_tile, y_base, 0, 1);
         tile.tile_geometry.scroll_factor_x = scroll_x;
         tile.tile_geometry.scroll_factor_y = 1;
         tile.visibility.hidden = nascosto;
@@ -624,9 +621,36 @@ function crea_piattaforma(s, img, x, y) {
     return p;
 }
 
+function crea_piattaforma_erbosa(s, x, top_y) {
+    let col_sx = PP.assets.image.add(s, img_colonna, x - 85, top_y + 75, 0.5, 0);
+    PP.layers.add_to_layer(layer_decorazioni, col_sx);
+
+    let col_dx = PP.assets.image.add(s, img_colonna, x + 85, top_y + 75, 0.5, 0);
+    PP.layers.add_to_layer(layer_decorazioni, col_dx);
+
+    let sp = PP.assets.image.add(s, img_spuntoni_asset, x, top_y + 18, 0.5, 1);
+    PP.layers.add_to_layer(layer_decorazioni, sp);
+    PP.physics.add(s, sp, PP.physics.type.STATIC);
+    PP.physics.set_collision_rectangle(sp, 180, 62, 10, 0);
+    lista_pericoli.push(sp);
+
+    let erba_dietro = PP.assets.image.add(s, img_erba_alta, x, top_y + 55, 0.5, 1);
+    PP.layers.add_to_layer(layer_decorazioni, erba_dietro);
+
+    let erba_davanti = PP.assets.image.add(s, img_erba_bassa, x, top_y + 18, 0.5, 1);
+    PP.layers.add_to_layer(layer_decorazioni, erba_davanti);
+
+    let p = PP.assets.image.add(s, img_piattaforma_terra, x, top_y, 0.5, 0);
+    PP.layers.add_to_layer(layer_mondo, p);
+    PP.physics.add(s, p, PP.physics.type.STATIC);
+    lista_piattaforme.push(p);
+
+    return p;
+}
+
 function crea_scala(s, img, x, y) {
     let sc = PP.assets.image.add(s, img, x, y, 0.5, 0.5);
-    PP.layers.add_to_layer(layer_mondo, sc);
+    PP.layers.add_to_layer(layer_decorazioni, sc);
     lista_scale.push(sc);
     return sc;
 }
@@ -646,12 +670,12 @@ function crea_spuntoni(s, img, x, y) {
     return sp;
 }
 
-function crea_lampione(s, x, y, resp_x, resp_y) {
+function crea_lampione(s, x, y, resp_x, resp_y, layer = layer_mondo) {
     let l = PP.assets.image.add(s, img_lampione_off, x, y, 0.5, 0.5);
-    PP.layers.add_to_layer(layer_mondo, l);
+    PP.layers.add_to_layer(layer, l);
 
     let l_on = PP.assets.image.add(s, img_lampione_on, x, y, 0.5, 0.5);
-    PP.layers.add_to_layer(layer_mondo, l_on);
+    PP.layers.add_to_layer(layer, l_on);
     l_on.visibility.hidden = true;
 
     l.lampione_acceso = l_on;
@@ -703,7 +727,7 @@ function interagisci_npc(scene, npc) {
     if (is_alterato) {
         mostra_notifica(scene, "??? : ...");
     } else {
-        mostra_notifica(scene, "67 hahaha va fuori get out");
+        mostra_notifica(scene, " salve Cerco la Conoscenza");
     }
 }
 
