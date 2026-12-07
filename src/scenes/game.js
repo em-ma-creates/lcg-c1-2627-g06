@@ -4,9 +4,10 @@ let img_bg_3, img_bg_4, img_bg_3_evil, img_bg_4_evil, img_bg_5_evil;
 let img_npc_normale, img_npc_visione;
 let img_terreno_2, img_terreno_3, img_terreno_4, img_terreno_5, img_terreno_iniziale, img_terreno_lungo, img_terreno_medio, img_terreno_pilastro, img_cumulo_neve_porta;
 let img_piattaforma_media, img_piattaforma_piccola, img_piano_cancello;
-let img_piattaforma_terra, img_erba_alta, img_erba_bassa, img_spuntoni_asset, img_colonna;
+let img_piattaforma_terra, img_erba_alta, img_erba_bassa, img_erba_dietro_spuntoni, img_erba_davanti_spuntoni, img_spuntoni_asset, img_colonna;
 let img_solaio_primo_piano, img_tetto_casa, img_parete_piano, img_parete_casa_alta, img_parete_mezza, img_cancello;
 let img_scala_dx, img_scala_sx, img_neve, img_lampione_off, img_lampione_on, img_nuvola, img_oggetto, img_spuntoni, img_spuntoni_piccoli;
+let img_gabbia_insetto, img_muro_occhi, img_occhio_chiuso, img_pupilla_grigia, img_pupilla_rossa, img_pupilla_gialla, img_pupilla_viola, img_pupilla_blu;
 
 // layers di gioco
 let layer_cielo_evil, layer_bg_5, layer_bg_4, layer_bg_3;
@@ -15,10 +16,12 @@ let layer_terreno, layer_neve, layer_hud;
 
 // oggetti di gioco e liste di riferimento
 let player, player_jump, player_jump_still, player_climb, player_glide, player_land, player_idle, cancello, collider_cancello, sfondo_cielo_evil;
+let gabbia_insetto, collider_gabbia_insetto, oggetto_insetto;
 let diary_icon, diary_key_text, interact_prompt_text;
 let lista_bg_normale = [], lista_bg_evil = [];
 let lista_npc = [], lista_piattaforme = [], lista_scale = [], lista_neve = [];
 let lista_lampioni = [], lista_nuvole = [], lista_oggetti = [], lista_pericoli = [];
+let lista_occhi_puzzle = [];
 
 // stati di gioco
 let spawn_x = 180, spawn_y = 1270;
@@ -27,6 +30,7 @@ let tipo_salto = "movimento", fase_salto_fermo = "";
 let timer_atterraggio = 0, atterraggio_gia_partito = false;
 let is_slowed = false, is_climbing = false, ha_chiave = false;
 let visione_attuale = null, effetto_visione_bloccato = false, token_visione = 0;
+let puzzle_occhi_risolto = false;
 
 function preload(s) {
     // sfondo parallasse normale
@@ -62,17 +66,29 @@ function preload(s) {
     img_diary_icon = PP.assets.image.load_color(s, "0xf5f6fa", 40, 50);
 
     // asset piattaforme volanti + erba + spuntoni + colonna
-    img_piattaforma_terra = PP.assets.image.load(s, "assets/piattaforma terra.png");
-    img_erba_alta         = PP.assets.image.load(s, "assets/erba-alta.png");
-    img_erba_bassa        = PP.assets.image.load(s, "assets/erba passa.png");
-    img_spuntoni_asset    = PP.assets.image.load(s, "assets/spuntoni.png");
-    img_colonna           = PP.assets.image.load(s, "assets/colonna.png");
+    img_piattaforma_terra     = PP.assets.image.load(s, "assets/piattaforma terra.png");
+    img_erba_alta             = PP.assets.image.load(s, "assets/erba-alta.png");
+    img_erba_bassa            = PP.assets.image.load(s, "assets/erba passa.png");
+    img_erba_dietro_spuntoni  = PP.assets.image.load(s, "assets/erba dietro.png");
+    img_erba_davanti_spuntoni = PP.assets.image.load(s, "assets/erba davanti.png");
+    img_spuntoni_asset        = PP.assets.image.load(s, "assets/spuntoni.png");
+    img_colonna               = PP.assets.image.load(s, "assets/colonna.png");
+
+    // placeholder puzzle gabbia & occhi doppia realtà
+    img_gabbia_insetto = PP.assets.image.load_color(s, "0x576574", 84, 96);
+    img_muro_occhi     = PP.assets.image.load_color(s, "0x3d3d3d", 440, 270);
+    img_occhio_chiuso  = PP.assets.image.load_color(s, "0x1e272e", 76, 46);
+    img_pupilla_grigia = PP.assets.image.load_color(s, "0x808e9b", 76, 46);
+    img_pupilla_rossa  = PP.assets.image.load_color(s, "0xff3f34", 76, 46);
+    img_pupilla_gialla = PP.assets.image.load_color(s, "0xffdd59", 76, 46);
+    img_pupilla_viola  = PP.assets.image.load_color(s, "0xbe2edd", 76, 46);
+    img_pupilla_blu    = PP.assets.image.load_color(s, "0x0fbcf9", 76, 46);
 
     // hitbox terreni (larghezze multipli di 300px) e strutture
     img_terreno_iniziale = PP.assets.image.load_color(s, "0x6c5ce7", 2100, 160); 
-    img_terreno_medio = PP.assets.image.load_color(s, "0x6c5ce7", 1200, 160);   
+    img_terreno_medio = PP.assets.image.load_color(s, "0x6c5ce7", 900, 160);   
     img_terreno_lungo = PP.assets.image.load_color(s, "0x6c5ce7", 1800, 160);    
-    img_cumulo_neve_porta = PP.assets.image.load_color(s, "0xdfe6e9", 600, 700); 
+    img_cumulo_neve_porta = PP.assets.image.load_color(s, "0xdfe6e9", 320, 700); 
     img_terreno_pilastro = PP.assets.image.load_color(s, "0x6c5ce7", 360, 540);
     img_piattaforma_media = PP.assets.image.load_color(s, "0x6c5ce7", 340, 36);
     img_piattaforma_piccola = PP.assets.image.load_color(s, "0x6c5ce7", 220, 32);
@@ -102,6 +118,7 @@ function create(s) {
     lista_bg_normale = []; lista_bg_evil = [];
     lista_npc = []; lista_piattaforme = []; lista_scale = []; lista_neve = [];
     lista_lampioni = []; lista_nuvole = []; lista_oggetti = []; lista_pericoli = [];
+    lista_occhi_puzzle = [];
     spawn_x = 180; spawn_y = 1270;
     stato_animazione = "idle";
     tipo_salto = "movimento";
@@ -110,6 +127,7 @@ function create(s) {
     atterraggio_gia_partito = false;
     is_slowed = false; is_climbing = false; ha_chiave = false;
     visione_attuale = null; effetto_visione_bloccato = false;
+    puzzle_occhi_risolto = false;
 
     // creazione Layer ordinati per z-index (da -6 a 100)
     layer_cielo_evil = PP.layers.create(s); PP.layers.set_z_index(layer_cielo_evil, -6);
@@ -181,12 +199,16 @@ function create(s) {
     crea_npc(s, 1350, 944, img_npc_normale, img_npc_visione, "Unguento");
 
     // piattaforme fuori dalla prima casa
-    crea_piattaforma(s, img_cumulo_neve_porta, 2144, 1010);    // top a Y=660, largo 600px appoggiato al muro destro (X=1844)
-    crea_lampione(s, 2280, 660, 2280, 570, layer_decorazioni); // checkpoint sotterrato dal cumulo di neve fuori dalla casa
-    crea_piattaforma_erbosa(s, 2820, 820);                     // piattaforma volante con erba, spuntoni e colonne
-    crea_piattaforma(s, img_piattaforma_piccola, 3300, 1040);  // gradino per scendere verso il terreno
+    crea_piattaforma(s, img_cumulo_neve_porta, 2004, 1010);    // top a Y=660
+    crea_lampione(s, 2060, 660, 2060, 570, layer_decorazioni); // checkpoint sotterrato dal cumulo di neve fuori dalla casa
+    crea_piattaforma_erbosa(s, 2540, 830, false, true);        // 1ª piattaforma: con colonne ed erba folta, senza spuntoni
+    crea_piattaforma_erbosa(s, 2960, 990, true, true);         // 2ª piattaforma: con colonne, erba rada e spuntoni
 
-    crea_terreno_pattern(s, textures_terreno, img_terreno_medio, 3870, 4);
+    let col_3 = PP.assets.image.add(s, img_colonna, 3360, 1160, 0.5, 0);
+    PP.layers.add_to_layer(layer_decorazioni, col_3);
+    crea_piattaforma(s, img_piattaforma_piccola, 3360, 1150);  // 3ª piattaforma con 1 colonna centrale
+
+    crea_terreno_pattern(s, textures_terreno, img_terreno_medio, 4020, 3);
     crea_neve(s, 3740, 1360);
     crea_lampione(s, 4180, 1210, 4180, 1270);
 
@@ -195,11 +217,12 @@ function create(s) {
     crea_oggetto(s, 4930, 1305, "Trappola denti", 1500);
     crea_terreno_pattern(s, textures_terreno, img_terreno_lungo, 6290, 6);
 
+    // puzzle Doppia Realtà (Gabbia Insetto + Muro dei 6 Occhi)
+    crea_puzzle_occhi(s, 6560, 6080);
+    crea_lampione(s, 6930, 1210, 6930, 1270);
+
     // cancello e parkour chiave (con sfondo grotta 1070x603)
     crea_decorazione(s, img_grotta, 8725, 1076, layer_decorazioni);
-
-    crea_oggetto(s, 6690, 1320, "Insetto", 2000);
-    crea_lampione(s, 6930, 1210, 6930, 1270);
     crea_spuntoni(s, img_spuntoni, 7590, 1520);
 
     crea_piattaforma(s, img_piattaforma_media, 7410, 1250);
@@ -287,6 +310,7 @@ function create(s) {
     // collisioni (oggetti e lampioni gestiti senza corpo solido in update)
     for (let p of lista_piattaforme) PP.physics.add_collider(s, player, p);
     collider_cancello = PP.physics.add_collider(s, player, cancello);
+    collider_gabbia_insetto = PP.physics.add_collider(s, player, gabbia_insetto);
     for (let nuv of lista_nuvole) {
         nuv.collider = PP.physics.add_collider_f(s, player, nuv, tocca_nuvola);
     }
@@ -496,10 +520,11 @@ function update(s) {
         let dx = Math.abs(px - obj.geometry.x);
         let dy = Math.abs(py - obj.geometry.y);
         let dist = Math.hypot(dx, dy);
+        let raggio_aura = obj.raggio_aura || 150;
 
-        if (dx < 50 && dy < 105) {
+        if (!obj.in_gabbia && dx < 50 && dy < 105) {
             raccogli_oggetto(s, player, obj);
-        } else if (dist < 150) {
+        } else if (dist < raggio_aura) {
             obj_vicino = obj;
         }
     }
@@ -508,11 +533,15 @@ function update(s) {
         imposta_visione(s, obj_vicino ? obj_vicino.nome_diario : null);
     }
 
-    // interazione con tasto E (cancello e NPC)
+    // interazione con tasto E (cancello, NPC, gabbia e occhi del puzzle)
     let npc_vicino = lista_npc.find(npc =>
         Math.abs(px - npc.normale.geometry.x) < 95 && Math.abs(py - (npc.normale.geometry.y - 80)) < 110
     );
     let vicino_cancello = !cancello.aperto && Math.abs(px - cancello.geometry.x) < 95 && Math.abs(py - cancello.geometry.y) < 140;
+    let vicino_gabbia = !puzzle_occhi_risolto && Math.abs(px - gabbia_insetto.geometry.x) < 105 && Math.abs(py - gabbia_insetto.geometry.y) < 130;
+    let occhio_vicino = !puzzle_occhi_risolto ? lista_occhi_puzzle.find(oc =>
+        Math.abs(px - oc.x) < 55 && Math.abs(py - 1270) < 130
+    ) : null;
 
     if (npc_vicino) {
         interact_prompt_text.geometry.x = npc_vicino.normale.geometry.x;
@@ -522,6 +551,26 @@ function update(s) {
 
         if (interact) {
             interagisci_npc(s, npc_vicino);
+        }
+    } else if (occhio_vicino) {
+        const nomi_colori = ["Grigio", "Rosso", "Giallo", "Viola", "Blu"];
+        let prossimo_colore = nomi_colori[(occhio_vicino.stato_attuale + 1) % nomi_colori.length];
+        interact_prompt_text.geometry.x = occhio_vicino.x;
+        interact_prompt_text.geometry.y = 1045;
+        PP.shapes.text_change(interact_prompt_text, " [ E ] Pupilla: " + prossimo_colore + " ");
+        interact_prompt_text.visibility.hidden = false;
+
+        if (interact) {
+            cambia_colore_occhio(s, occhio_vicino);
+        }
+    } else if (vicino_gabbia) {
+        interact_prompt_text.geometry.x = gabbia_insetto.geometry.x;
+        interact_prompt_text.geometry.y = gabbia_insetto.geometry.y - 85;
+        PP.shapes.text_change(interact_prompt_text, " Gabbia sigillata dagli occhi ");
+        interact_prompt_text.visibility.hidden = false;
+
+        if (interact) {
+            mostra_notifica(s, "La gabbia reagisce agli occhi incisi sul muro...");
         }
     } else if (vicino_cancello) {
         interact_prompt_text.geometry.x = cancello.geometry.x;
@@ -621,23 +670,31 @@ function crea_piattaforma(s, img, x, y) {
     return p;
 }
 
-function crea_piattaforma_erbosa(s, x, top_y) {
-    let col_sx = PP.assets.image.add(s, img_colonna, x - 85, top_y + 75, 0.5, 0);
-    PP.layers.add_to_layer(layer_decorazioni, col_sx);
+function crea_piattaforma_erbosa(s, x, top_y, con_spuntoni = true, con_colonne = true) {
+    if (con_colonne) {
+        let col_sx = PP.assets.image.add(s, img_colonna, x - 85, top_y + 75, 0.5, 0);
+        PP.layers.add_to_layer(layer_decorazioni, col_sx);
 
-    let col_dx = PP.assets.image.add(s, img_colonna, x + 85, top_y + 75, 0.5, 0);
-    PP.layers.add_to_layer(layer_decorazioni, col_dx);
+        let col_dx = PP.assets.image.add(s, img_colonna, x + 85, top_y + 75, 0.5, 0);
+        PP.layers.add_to_layer(layer_decorazioni, col_dx);
+    }
 
-    let sp = PP.assets.image.add(s, img_spuntoni_asset, x, top_y + 18, 0.5, 1);
-    PP.layers.add_to_layer(layer_decorazioni, sp);
-    PP.physics.add(s, sp, PP.physics.type.STATIC);
-    PP.physics.set_collision_rectangle(sp, 180, 62, 10, 0);
-    lista_pericoli.push(sp);
+    if (con_spuntoni) {
+        let sp = PP.assets.image.add(s, img_spuntoni_asset, x, top_y + 18, 0.5, 1);
+        PP.layers.add_to_layer(layer_decorazioni, sp);
+        PP.physics.add(s, sp, PP.physics.type.STATIC);
+        PP.physics.set_collision_rectangle(sp, 180, 62, 10, 0);
+        lista_pericoli.push(sp);
+    }
 
-    let erba_dietro = PP.assets.image.add(s, img_erba_alta, x, top_y + 55, 0.5, 1);
+    let tex_erba_dietro  = con_spuntoni ? img_erba_dietro_spuntoni  : img_erba_alta;
+    let tex_erba_davanti = con_spuntoni ? img_erba_davanti_spuntoni : img_erba_bassa;
+    let offset_dietro    = con_spuntoni ? 18 : 55;
+
+    let erba_dietro = PP.assets.image.add(s, tex_erba_dietro, x, top_y + offset_dietro, 0.5, 1);
     PP.layers.add_to_layer(layer_decorazioni, erba_dietro);
 
-    let erba_davanti = PP.assets.image.add(s, img_erba_bassa, x, top_y + 18, 0.5, 1);
+    let erba_davanti = PP.assets.image.add(s, tex_erba_davanti, x, top_y + 18, 0.5, 1);
     PP.layers.add_to_layer(layer_decorazioni, erba_davanti);
 
     let p = PP.assets.image.add(s, img_piattaforma_terra, x, top_y, 0.5, 0);
@@ -646,6 +703,87 @@ function crea_piattaforma_erbosa(s, x, top_y) {
     lista_piattaforme.push(p);
 
     return p;
+}
+
+function crea_puzzle_occhi(s, x_gabbia, x_muro) {
+    // 1. Oggetto Insetto intrappolato nella gabbia (attiva la visione evil a 185px di distanza)
+    oggetto_insetto = crea_oggetto(s, x_gabbia, 1315, "Insetto", 2000);
+    oggetto_insetto.in_gabbia = true;
+    oggetto_insetto.raggio_aura = 185;
+
+    gabbia_insetto = PP.assets.image.add(s, img_gabbia_insetto, x_gabbia, 1312, 0.5, 0.5);
+    gabbia_insetto.visibility.alpha = 0.72;
+    PP.layers.add_to_layer(layer_mondo, gabbia_insetto);
+    PP.physics.add(s, gabbia_insetto, PP.physics.type.STATIC);
+
+    // 2. Parete rovine del tempio con i 6 occhi (3 sopra = indizio nella visione evil, 3 sotto = interattivi)
+    let muro = PP.assets.image.add(s, img_muro_occhi, x_muro, 1360, 0.5, 1);
+    PP.layers.add_to_layer(layer_decorazioni, muro);
+
+    // 0: Grigio, 1: Rosso, 2: Giallo, 3: Viola, 4: Blu
+    const img_colori = [img_pupilla_grigia, img_pupilla_rossa, img_pupilla_gialla, img_pupilla_viola, img_pupilla_blu];
+    const sequenza_target = [1, 2, 3]; // Ordine da ricordare: Rosso -> Giallo -> Viola
+    const posizioni_x = [x_muro - 135, x_muro, x_muro + 135];
+
+    for (let i = 0; i < 3; i++) {
+        let ox = posizioni_x[i];
+
+        // Occhio superiore (chiuso nel mondo normale, si apre nella visione evil mostrando il target)
+        let occhio_sopra_chiuso = PP.assets.image.add(s, img_occhio_chiuso, ox, 1150, 0.5, 0.5);
+        PP.layers.add_to_layer(layer_decorazioni, occhio_sopra_chiuso);
+
+        let occhio_sopra_aperto = PP.assets.image.add(s, img_colori[sequenza_target[i]], ox, 1150, 0.5, 0.5);
+        occhio_sopra_aperto.visibility.hidden = true;
+        PP.layers.add_to_layer(layer_decorazioni, occhio_sopra_aperto);
+
+        // Occhio inferiore (sempre aperto, parte grigio e cambia colore premendo E)
+        let sprites_sotto = [];
+        for (let c = 0; c < img_colori.length; c++) {
+            let sp_col = PP.assets.image.add(s, img_colori[c], ox, 1255, 0.5, 0.5);
+            sp_col.visibility.hidden = (c !== 0);
+            PP.layers.add_to_layer(layer_decorazioni, sp_col);
+            sprites_sotto.push(sp_col);
+        }
+
+        lista_occhi_puzzle.push({
+            x: ox,
+            sopra_chiuso: occhio_sopra_chiuso,
+            sopra_aperto: occhio_sopra_aperto,
+            sprites_sotto: sprites_sotto,
+            stato_attuale: 0,
+            target: sequenza_target[i]
+        });
+    }
+}
+
+function cambia_colore_occhio(scene, occhio) {
+    if (puzzle_occhi_risolto) return;
+
+    occhio.sprites_sotto[occhio.stato_attuale].visibility.hidden = true;
+    occhio.stato_attuale = (occhio.stato_attuale + 1) % occhio.sprites_sotto.length;
+    occhio.sprites_sotto[occhio.stato_attuale].visibility.hidden = false;
+
+    // Controlla se tutti e 3 gli occhi sotto corrispondono all'ordine mostrato dagli occhi sopra
+    let tutti_giusti = lista_occhi_puzzle.every(oc => oc.stato_attuale === oc.target);
+    if (tutti_giusti) {
+        puzzle_occhi_risolto = true;
+        gabbia_insetto.visibility.hidden = true;
+        if (collider_gabbia_insetto) {
+            PP.physics.remove_collider_or_overlap(scene, collider_gabbia_insetto);
+            collider_gabbia_insetto = null;
+        }
+        oggetto_insetto.in_gabbia = false;
+        oggetto_insetto.raggio_aura = 150;
+        interact_prompt_text.visibility.hidden = true;
+
+        // Lascia aperti anche gli occhi sopra come conferma visiva di risoluzione
+        for (let oc of lista_occhi_puzzle) {
+            oc.sopra_chiuso.visibility.hidden = true;
+            oc.sopra_aperto.visibility.hidden = false;
+        }
+
+        mostra_notifica(scene, "Gli occhi si placano... la gabbia si è aperta!");
+    }
 }
 
 function crea_scala(s, img, x, y) {
@@ -749,6 +887,15 @@ function imposta_visione(scene, nome_oggetto) {
         let trasformato = is_evil && (npc.oggetto_collegato === nome_oggetto || npc.oggetto_collegato === "TUTTI");
         npc.normale.visibility.hidden = trasformato;
         npc.alterato.visibility.hidden = !trasformato;
+    }
+
+    // apre gli occhi superiori del puzzle nella visione evil (finché il puzzle non è risolto)
+    if (!puzzle_occhi_risolto) {
+        let occhi_aperti = is_evil && (nome_oggetto === "Insetto");
+        for (let oc of lista_occhi_puzzle) {
+            oc.sopra_chiuso.visibility.hidden = occhi_aperti;
+            oc.sopra_aperto.visibility.hidden = !occhi_aperti;
+        }
     }
 }
 
